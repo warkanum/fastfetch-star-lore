@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   printf 'Usage: %s <category> [--config <fastfetch-config>]\n' "${0##*/}"
-  printf 'Available categories: stargate, star-trek, independence-day, random (or all)\n'
+  printf 'Available categories: stargate, star-trek, star-wars, independence-day, random (or all)\n'
 }
 
 category=${1:-stargate}
@@ -40,7 +40,7 @@ art_dir=$(cd -- "$script_dir/../art" && pwd)
 
 case $category in
   random|all)
-    categories=(stargate star-trek independence-day)
+    categories=(stargate star-trek star-wars independence-day)
     category=${categories[RANDOM % ${#categories[@]}]}
     ;;
 esac
@@ -64,6 +64,9 @@ case $category in
         puddle-jumper.png) quote='"Use your imagination."' ;;
         universe-gate.png) quote='"The light is turned off."' ;;
         destiny.png) quote='"I wish you all well."' ;;
+        ha-tak.png) quote='Ha’tak — a pyramid among the stars.' ;;
+        asgard-cruiser.png) quote='Asgard cruiser — guardians of the protected worlds.' ;;
+        replicator.png) quote='Replicator — one block becomes a swarm.' ;;
         alkesh.png) quote='"We must not let this fall into the hands of Anubis."' ;;
       esac
       fastfetch "${config[@]}" --kitty "$sprite" --logo-width 38 --logo-height 18
@@ -108,8 +111,22 @@ case $category in
     renderer="$art_dir/independence-day/art.zsh"
     ;;
   star-wars)
-    printf 'The %s category is reserved but has no art yet.\n' "$category" >&2
-    exit 1
+    if [[ "${TERM:-}" == xterm-kitty* && "${renderer_mode:-sprite}" == sprite ]]; then
+      sprite=$(zsh "$art_dir/star-wars/select-sprite.zsh")
+      subject=${sprite##*/}
+      quote=$(zsh -c 'source "$1"; star_wars_quote "$2"' -- \
+        "$art_dir/star-wars/quotes.zsh" "${subject%.png}")
+      fastfetch "${config[@]}" --kitty "$sprite" --logo-width 38 --logo-height 18
+      printf '\n%s\n' "$quote"
+      exit 0
+    fi
+    # Keep the quote outside the fixed-height artwork so it remains visible.
+    artwork=$(zsh "$art_dir/star-wars/art.zsh")
+    quote=${artwork##*$'\n'}
+    printf '%s\n' "${artwork%$'\n'*}" | fastfetch "${config[@]}" \
+      --logo-type file-raw --logo-height 12 --logo-width 28 --logo -
+    printf '\n%s\n' "$quote"
+    exit 0
     ;;
   *) printf 'Unknown category: %s\n' "$category" >&2; usage >&2; exit 2 ;;
 esac

@@ -16,6 +16,9 @@ local -a sprites=(
   universe-gate.png
   destiny.png
   alkesh.png
+  ha-tak.png
+  asgard-cruiser.png
+  replicator.png
 )
 
 local index=${STARGATE_SPRITE_INDEX:-$((RANDOM % ${#sprites[@]} + 1))}
