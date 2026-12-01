@@ -34,6 +34,28 @@ case $renderer_mode in
   *) printf 'Invalid configured renderer: %s\n' "$renderer_mode" >&2; exit 2 ;;
 esac
 
+# Scale the Kitty sprite and the info text to the terminal: the sprite is up to
+# 38x18 cells and shrinks in narrow or short windows; small windows also get a
+# shorter module list so nothing wraps or scrolls off screen.
+kitty_layout() {
+  local cols=${COLUMNS:-$(tput cols 2>/dev/null || echo 80)}
+  local rows=${LINES:-$(tput lines 2>/dev/null || echo 24)}
+  local text_width=40 padding=4
+  if (( cols < 80 )); then text_width=36; padding=1; fi
+  logo_width=$(( cols - text_width ))
+  if (( logo_width > 38 )); then logo_width=38; fi
+  if (( logo_width < 10 )); then logo_width=10; fi
+  logo_height=$(( logo_width * 18 / 38 ))
+  if (( logo_height > rows - 5 )); then logo_height=$(( rows - 5 )); fi
+  if (( logo_height < 5 )); then logo_height=5; fi
+  structure=(--logo-padding-right "$padding" --structure-disabled Terminal)
+  if (( rows < 24 )); then
+    structure+=(--structure Title:Kernel:WM:Shell)
+  elif (( rows < 30 )); then
+    structure+=(--structure Title:Kernel:WM:Shell:Memory:Uptime)
+  fi
+}
+
 script_path=$(readlink -f -- "${BASH_SOURCE[0]}")
 script_dir=$(cd -- "$(dirname -- "$script_path")" && pwd)
 art_dir=$(cd -- "$script_dir/../art" && pwd)
@@ -69,7 +91,8 @@ case $category in
         replicator.png) quote='Replicator — one block becomes a swarm.' ;;
         alkesh.png) quote='"We must not let this fall into the hands of Anubis."' ;;
       esac
-      fastfetch "${config[@]}" --kitty "$sprite" --logo-width 38 --logo-height 18
+      kitty_layout
+      fastfetch "${config[@]}" "${structure[@]}" --kitty "$sprite" --logo-width "$logo_width" --logo-height "$logo_height"
       printf '\n%s\n' "$quote"
       exit 0
     fi
@@ -86,7 +109,8 @@ case $category in
         transporter.png) quote="\"I don't believe in the no-win scenario.\"" ;;
         vulcan-salute.png) quote='"Live long and prosper."' ;;
       esac
-      fastfetch "${config[@]}" --kitty "$sprite" --logo-width 38 --logo-height 18
+      kitty_layout
+      fastfetch "${config[@]}" "${structure[@]}" --kitty "$sprite" --logo-width "$logo_width" --logo-height "$logo_height"
       printf '\n%s\n' "$quote"
       exit 0
     fi
@@ -104,7 +128,8 @@ case $category in
         resistance-interceptor.png) quote='"Today, we fight together."' ;;
         signal-beacon.png) quote='"The signal is ours now."' ;;
       esac
-      fastfetch "${config[@]}" --kitty "$sprite" --logo-width 38 --logo-height 18
+      kitty_layout
+      fastfetch "${config[@]}" "${structure[@]}" --kitty "$sprite" --logo-width "$logo_width" --logo-height "$logo_height"
       printf '\n%s\n' "$quote"
       exit 0
     fi
@@ -116,7 +141,8 @@ case $category in
       subject=${sprite##*/}
       quote=$(zsh -c 'source "$1"; star_wars_quote "$2"' -- \
         "$art_dir/star-wars/quotes.zsh" "${subject%.png}")
-      fastfetch "${config[@]}" --kitty "$sprite" --logo-width 38 --logo-height 18
+      kitty_layout
+      fastfetch "${config[@]}" "${structure[@]}" --kitty "$sprite" --logo-width "$logo_width" --logo-height "$logo_height"
       printf '\n%s\n' "$quote"
       exit 0
     fi
